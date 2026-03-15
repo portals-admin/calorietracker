@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calorie Tracker</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f0f4f8;
+      color: #1a202c;
+      min-height: 100vh;
+      padding: 24px 16px;
+    }
+
+    .container {
+      max-width: 540px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      margin-bottom: 24px;
+      text-align: center;
+      color: #2d3748;
+    }
+
+    /* ── Summary card ── */
+    .summary {
+      background: #fff;
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.08);
+    }
+
+    .goal-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .goal-row label { font-size: .85rem; color: #718096; white-space: nowrap; }
+
+    #goalInput {
+      width: 90px;
+      padding: 4px 8px;
+      border: 1px solid #cbd5e0;
+      border-radius: 6px;
+      font-size: .95rem;
+      text-align: center;
+    }
+
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .stat-label { font-size: .75rem; color: #718096; text-transform: uppercase; letter-spacing: .05em; }
+    .stat-value { font-size: 1.6rem; font-weight: 700; }
+    .stat-value.consumed { color: #3182ce; }
+    .stat-value.remaining.positive { color: #38a169; }
+    .stat-value.remaining.negative { color: #e53e3e; }
+    .stat-value.goal { color: #718096; }
+
+    .progress-wrap {
+      background: #edf2f7;
+      border-radius: 99px;
+      height: 10px;
+      overflow: hidden;
+    }
+
+    #progressBar {
+      height: 100%;
+      border-radius: 99px;
+      background: #3182ce;
+      width: 0%;
+      transition: width .4s ease, background .4s ease;
+    }
+
+    #progressBar.over { background: #e53e3e; }
+
+    /* ── Add food form ── */
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.08);
+    }
+
+    .card h2 {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+      color: #2d3748;
+    }
+
+    .form-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .form-row input {
+      flex: 1 1 120px;
+      padding: 8px 12px;
+      border: 1px solid #cbd5e0;
+      border-radius: 8px;
+      font-size: .95rem;
+      outline: none;
+      transition: border-color .2s;
+    }
+
+    .form-row input:focus { border-color: #3182ce; }
+
+    .form-row input[type="number"] { flex: 0 0 90px; }
+
+    .btn-add {
+      padding: 8px 18px;
+      background: #3182ce;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: .95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .2s;
+      white-space: nowrap;
+    }
+
+    .btn-add:hover { background: #2b6cb0; }
+
+    /* ── Food log ── */
+    #log { list-style: none; }
+
+    #log li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid #edf2f7;
+      animation: fadeIn .25s ease;
+    }
+
+    #log li:last-child { border-bottom: none; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .food-name { font-size: .95rem; }
+    .food-meta { font-size: .8rem; color: #718096; margin-top: 2px; }
+
+    .food-cals {
+      font-weight: 600;
+      font-size: 1rem;
+      color: #2d3748;
+      margin-left: auto;
+      margin-right: 12px;
+    }
+
+    .btn-del {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #a0aec0;
+      font-size: 1.1rem;
+      line-height: 1;
+      padding: 2px 6px;
+      border-radius: 4px;
+      transition: color .15s, background .15s;
+    }
+
+    .btn-del:hover { color: #e53e3e; background: #fff5f5; }
+
+    .empty {
+      text-align: center;
+      color: #a0aec0;
+      font-size: .9rem;
+      padding: 20px 0;
+    }
+
+    .btn-clear {
+      width: 100%;
+      margin-top: 12px;
+      padding: 8px;
+      background: none;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      color: #718096;
+      font-size: .85rem;
+      cursor: pointer;
+      transition: background .2s, color .2s;
+    }
+
+    .btn-clear:hover { background: #fff5f5; color: #e53e3e; border-color: #fed7d7; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>Calorie Tracker</h1>
+
+  <!-- Summary -->
+  <div class="summary">
+    <div class="goal-row">
+      <label for="goalInput">Daily goal:</label>
+      <input type="number" id="goalInput" min="100" max="9999" value="2000" />
+      <span style="font-size:.85rem;color:#718096;">kcal</span>
+    </div>
+
+    <div class="stats">
+      <div>
+        <div class="stat-label">Consumed</div>
+        <div class="stat-value consumed" id="consumed">0</div>
+      </div>
+      <div>
+        <div class="stat-label">Remaining</div>
+        <div class="stat-value remaining positive" id="remaining">2000</div>
+      </div>
+      <div>
+        <div class="stat-label">Goal</div>
+        <div class="stat-value goal" id="goalDisplay">2000</div>
+      </div>
+    </div>
+
+    <div class="progress-wrap">
+      <div id="progressBar"></div>
+    </div>
+  </div>
+
+  <!-- Add food -->
+  <div class="card">
+    <h2>Add Food</h2>
+    <div class="form-row">
+      <input type="text" id="foodName" placeholder="Food name" />
+      <input type="number" id="foodCals" placeholder="kcal" min="1" max="9999" />
+      <button class="btn-add" id="addBtn">Add</button>
+    </div>
+  </div>
+
+  <!-- Log -->
+  <div class="card">
+    <h2>Today's Log</h2>
+    <ul id="log"><li class="empty">No foods added yet.</li></ul>
+    <button class="btn-clear" id="clearBtn">Clear all</button>
+  </div>
+</div>
+
+<script>
+  const TODAY = new Date().toISOString().slice(0, 10);
+  const STORE_KEY = 'calTracker_' + TODAY;
+  const GOAL_KEY  = 'calTracker_goal';
+
+  let entries = JSON.parse(localStorage.getItem(STORE_KEY) || '[]');
+  let goal    = parseInt(localStorage.getItem(GOAL_KEY)  || '2000', 10);
+
+  const goalInput   = document.getElementById('goalInput');
+  const consumed    = document.getElementById('consumed');
+  const remaining   = document.getElementById('remaining');
+  const goalDisplay = document.getElementById('goalDisplay');
+  const progressBar = document.getElementById('progressBar');
+  const log         = document.getElementById('log');
+  const foodName    = document.getElementById('foodName');
+  const foodCals    = document.getElementById('foodCals');
+  const addBtn      = document.getElementById('addBtn');
+  const clearBtn    = document.getElementById('clearBtn');
+
+  goalInput.value = goal;
+
+  function save() {
+    localStorage.setItem(STORE_KEY, JSON.stringify(entries));
+    localStorage.setItem(GOAL_KEY, goal);
+  }
+
+  function render() {
+    const total = entries.reduce((s, e) => s + e.cals, 0);
+    const left  = goal - total;
+    const pct   = Math.min((total / goal) * 100, 100);
+
+    consumed.textContent  = total;
+    remaining.textContent = Math.abs(left);
+    goalDisplay.textContent = goal;
+
+    remaining.className = 'stat-value remaining ' + (left >= 0 ? 'positive' : 'negative');
+    if (left < 0) remaining.textContent = '-' + Math.abs(left);
+
+    progressBar.style.width = pct + '%';
+    progressBar.classList.toggle('over', total > goal);
+
+    if (entries.length === 0) {
+      log.innerHTML = '<li class="empty">No foods added yet.</li>';
+      return;
+    }
+
+    log.innerHTML = entries.map((e, i) => `
+      <li>
+        <div>
+          <div class="food-name">${escape(e.name)}</div>
+          <div class="food-meta">${e.time}</div>
+        </div>
+        <span class="food-cals">${e.cals} kcal</span>
+        <button class="btn-del" data-i="${i}" title="Remove">&#x2715;</button>
+      </li>
+    `).join('');
+  }
+
+  function escape(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function addEntry() {
+    const name = foodName.value.trim();
+    const cals = parseInt(foodCals.value, 10);
+    if (!name || !cals || cals < 1) return;
+
+    const now  = new Date();
+    const time = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    entries.push({ name, cals, time });
+    save();
+    render();
+
+    foodName.value = '';
+    foodCals.value = '';
+    foodName.focus();
+  }
+
+  addBtn.addEventListener('click', addEntry);
+
+  foodCals.addEventListener('keydown', e => { if (e.key === 'Enter') addEntry(); });
+  foodName.addEventListener('keydown', e => { if (e.key === 'Enter') foodCals.focus(); });
+
+  log.addEventListener('click', e => {
+    const btn = e.target.closest('.btn-del');
+    if (!btn) return;
+    const i = parseInt(btn.dataset.i, 10);
+    entries.splice(i, 1);
+    save();
+    render();
+  });
+
+  goalInput.addEventListener('change', () => {
+    const v = parseInt(goalInput.value, 10);
+    if (v >= 100) { goal = v; save(); render(); }
+  });
+
+  clearBtn.addEventListener('click', () => {
+    if (entries.length === 0) return;
+    if (confirm('Clear all entries for today?')) {
+      entries = [];
+      save();
+      render();
+    }
+  });
+
+  render();
+</script>
+</body>
+</html>
