@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calorie Tracker</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f0f4f8;
+      color: #1a202c;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #2d6a4f;
+      color: white;
+      padding: 1.25rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+
+    header h1 { font-size: 1.4rem; font-weight: 700; letter-spacing: -0.3px; }
+
+    .date-label {
+      font-size: 0.85rem;
+      opacity: 0.85;
+    }
+
+    main {
+      max-width: 680px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .card {
+      background: white;
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+
+    .card h2 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #718096;
+      margin-bottom: 1rem;
+    }
+
+    /* ── Summary ── */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .stat {
+      text-align: center;
+      padding: 0.75rem 0.5rem;
+      border-radius: 10px;
+      background: #f7fafc;
+    }
+
+    .stat .value {
+      font-size: 1.6rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .stat .label {
+      font-size: 0.75rem;
+      color: #718096;
+      margin-top: 0.25rem;
+    }
+
+    .stat.consumed .value { color: #2d6a4f; }
+    .stat.remaining .value { color: #3182ce; }
+    .stat.burned .value { color: #e53e3e; }
+
+    .progress-bar-wrap {
+      height: 12px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      border-radius: 999px;
+      background: #2d6a4f;
+      transition: width 0.4s ease, background 0.3s;
+      width: 0%;
+    }
+
+    .progress-bar.over { background: #e53e3e; }
+
+    .goal-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 0.75rem;
+      font-size: 0.85rem;
+      color: #718096;
+    }
+
+    .goal-row input[type="number"] {
+      width: 80px;
+      padding: 0.25rem 0.5rem;
+      border: 1px solid #cbd5e0;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      text-align: center;
+    }
+
+    .goal-row button {
+      padding: 0.25rem 0.75rem;
+      background: #2d6a4f;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    /* ── Add food / exercise forms ── */
+    .form-row {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .form-row input, .form-row select {
+      flex: 1;
+      min-width: 100px;
+      padding: 0.6rem 0.75rem;
+      border: 1px solid #cbd5e0;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      background: #f7fafc;
+    }
+
+    .form-row input:focus, .form-row select:focus {
+      outline: 2px solid #2d6a4f;
+      background: white;
+    }
+
+    .form-row button {
+      padding: 0.6rem 1.1rem;
+      background: #2d6a4f;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .form-row button:hover { background: #1b4332; }
+
+    .tabs {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .tab-btn {
+      padding: 0.4rem 1rem;
+      border: 2px solid #e2e8f0;
+      border-radius: 999px;
+      background: transparent;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: #718096;
+      transition: all 0.2s;
+    }
+
+    .tab-btn.active {
+      background: #2d6a4f;
+      border-color: #2d6a4f;
+      color: white;
+    }
+
+    /* ── Log list ── */
+    .log-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .log-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.65rem 0.75rem;
+      border-radius: 8px;
+      background: #f7fafc;
+      font-size: 0.9rem;
+      animation: fadeIn 0.25s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .log-item .item-icon {
+      font-size: 1.1rem;
+      width: 1.5rem;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .log-item .item-name { flex: 1; font-weight: 500; }
+
+    .log-item .item-cals {
+      font-weight: 700;
+      color: #2d6a4f;
+      white-space: nowrap;
+    }
+
+    .log-item.exercise .item-cals { color: #e53e3e; }
+
+    .log-item .item-time {
+      font-size: 0.75rem;
+      color: #a0aec0;
+      white-space: nowrap;
+    }
+
+    .log-item .del-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #cbd5e0;
+      font-size: 1rem;
+      padding: 0;
+      line-height: 1;
+      transition: color 0.2s;
+      flex-shrink: 0;
+    }
+
+    .log-item .del-btn:hover { color: #e53e3e; }
+
+    .empty-state {
+      text-align: center;
+      color: #a0aec0;
+      font-size: 0.9rem;
+      padding: 1.5rem 0;
+    }
+
+    /* ── Quick add buttons ── */
+    .quick-add-section { margin-bottom: 1rem; }
+    .quick-add-section p { font-size: 0.8rem; color: #718096; margin-bottom: 0.5rem; }
+    .quick-btns { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+    .quick-btn {
+      padding: 0.3rem 0.75rem;
+      border: 1px solid #cbd5e0;
+      border-radius: 999px;
+      background: white;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      color: #4a5568;
+    }
+
+    .quick-btn:hover {
+      border-color: #2d6a4f;
+      color: #2d6a4f;
+      background: #f0fff4;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 480px) {
+      .summary-grid { grid-template-columns: repeat(3, 1fr); }
+      .stat .value { font-size: 1.3rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🥗 Calorie Tracker</h1>
+  <span class="date-label" id="headerDate"></span>
+</header>
+
+<main>
+
+  <!-- Summary Card -->
+  <div class="card">
+    <h2>Today's Summary</h2>
+    <div class="summary-grid">
+      <div class="stat consumed">
+        <div class="value" id="statConsumed">0</div>
+        <div class="label">Consumed</div>
+      </div>
+      <div class="stat burned">
+        <div class="value" id="statBurned">0</div>
+        <div class="label">Burned</div>
+      </div>
+      <div class="stat remaining">
+        <div class="value" id="statRemaining">2000</div>
+        <div class="label">Remaining</div>
+      </div>
+    </div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+    <div class="goal-row">
+      <span>Daily goal:</span>
+      <input type="number" id="goalInput" min="500" max="10000" step="50" value="2000" />
+      <button onclick="setGoal()">Set</button>
+    </div>
+  </div>
+
+  <!-- Add Entry Card -->
+  <div class="card">
+    <h2>Add Entry</h2>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('food', this)">Food</button>
+      <button class="tab-btn" onclick="switchTab('exercise', this)">Exercise</button>
+    </div>
+
+    <!-- Food tab -->
+    <div id="foodTab">
+      <div class="quick-add-section">
+        <p>Quick add:</p>
+        <div class="quick-btns" id="quickBtns"></div>
+      </div>
+      <div class="form-row">
+        <input type="text" id="foodName" placeholder="Food name" />
+        <input type="number" id="foodCals" placeholder="kcal" min="0" max="9999" />
+        <select id="foodMeal">
+          <option value="Breakfast">Breakfast</option>
+          <option value="Lunch">Lunch</option>
+          <option value="Dinner">Dinner</option>
+          <option value="Snack">Snack</option>
+        </select>
+        <button onclick="addFood()">Add</button>
+      </div>
+    </div>
+
+    <!-- Exercise tab -->
+    <div id="exerciseTab" style="display:none">
+      <div class="form-row">
+        <input type="text" id="exerciseName" placeholder="Exercise name" />
+        <input type="number" id="exerciseCals" placeholder="kcal burned" min="0" max="9999" />
+        <button onclick="addExercise()">Add</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Log Card -->
+  <div class="card">
+    <h2>Today's Log</h2>
+    <ul class="log-list" id="logList">
+      <li class="empty-state" id="emptyState">No entries yet. Add some food above!</li>
+    </ul>
+  </div>
+
+</main>
+
+<script>
+  // ── State ──────────────────────────────────────────────
+  const today = () => new Date().toISOString().slice(0, 10);
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem('calorieTracker');
+      if (!raw) return null;
+      return JSON.parse(raw);
+    } catch { return null; }
+  }
+
+  function saveState() {
+    localStorage.setItem('calorieTracker', JSON.stringify(state));
+  }
+
+  const defaultState = () => ({
+    date: today(),
+    goal: 2000,
+    entries: []
+  });
+
+  let state = loadState() || defaultState();
+  // Reset daily entries if it's a new day
+  if (state.date !== today()) {
+    state = { ...defaultState(), goal: state.goal };
+  }
+
+  // ── Quick-add presets ──────────────────────────────────
+  const presets = [
+    { name: 'Apple', cal: 95, icon: '🍎' },
+    { name: 'Banana', cal: 105, icon: '🍌' },
+    { name: 'Egg', cal: 78, icon: '🥚' },
+    { name: 'Coffee', cal: 5, icon: '☕' },
+    { name: 'Chicken breast (100g)', cal: 165, icon: '🍗' },
+    { name: 'White rice (100g)', cal: 130, icon: '🍚' },
+    { name: 'Slice of bread', cal: 80, icon: '🍞' },
+    { name: 'Avocado', cal: 234, icon: '🥑' },
+    { name: 'Greek yogurt', cal: 100, icon: '🥛' },
+    { name: 'Almonds (28g)', cal: 164, icon: '🥜' },
+  ];
+
+  function renderQuickBtns() {
+    const wrap = document.getElementById('quickBtns');
+    wrap.innerHTML = '';
+    presets.forEach(p => {
+      const btn = document.createElement('button');
+      btn.className = 'quick-btn';
+      btn.textContent = `${p.icon} ${p.name} (${p.cal})`;
+      btn.onclick = () => quickAdd(p);
+      wrap.appendChild(btn);
+    });
+  }
+
+  function quickAdd(p) {
+    const meal = document.getElementById('foodMeal').value;
+    addEntry({ type: 'food', name: `${p.icon} ${p.name}`, cal: p.cal, meal });
+  }
+
+  // ── Tab switching ──────────────────────────────────────
+  function switchTab(tab, btn) {
+    document.getElementById('foodTab').style.display = tab === 'food' ? '' : 'none';
+    document.getElementById('exerciseTab').style.display = tab === 'exercise' ? '' : 'none';
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  // ── Add entries ────────────────────────────────────────
+  function addFood() {
+    const name = document.getElementById('foodName').value.trim();
+    const cal  = parseInt(document.getElementById('foodCals').value);
+    const meal = document.getElementById('foodMeal').value;
+    if (!name || isNaN(cal) || cal < 0) return shake('foodName');
+    addEntry({ type: 'food', name, cal, meal });
+    document.getElementById('foodName').value = '';
+    document.getElementById('foodCals').value = '';
+  }
+
+  function addExercise() {
+    const name = document.getElementById('exerciseName').value.trim();
+    const cal  = parseInt(document.getElementById('exerciseCals').value);
+    if (!name || isNaN(cal) || cal < 0) return shake('exerciseName');
+    addEntry({ type: 'exercise', name, cal });
+    document.getElementById('exerciseName').value = '';
+    document.getElementById('exerciseCals').value = '';
+  }
+
+  function addEntry(entry) {
+    entry.id   = Date.now();
+    entry.time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    state.entries.unshift(entry);
+    saveState();
+    render();
+  }
+
+  function deleteEntry(id) {
+    state.entries = state.entries.filter(e => e.id !== id);
+    saveState();
+    render();
+  }
+
+  // ── Goal ──────────────────────────────────────────────
+  function setGoal() {
+    const v = parseInt(document.getElementById('goalInput').value);
+    if (v >= 500 && v <= 10000) {
+      state.goal = v;
+      saveState();
+      render();
+    }
+  }
+
+  // ── Render ────────────────────────────────────────────
+  function render() {
+    const consumed = state.entries
+      .filter(e => e.type === 'food')
+      .reduce((s, e) => s + e.cal, 0);
+    const burned = state.entries
+      .filter(e => e.type === 'exercise')
+      .reduce((s, e) => s + e.cal, 0);
+    const net       = consumed - burned;
+    const remaining = state.goal - net;
+    const pct       = Math.min((net / state.goal) * 100, 100);
+
+    document.getElementById('statConsumed').textContent  = consumed.toLocaleString();
+    document.getElementById('statBurned').textContent    = burned.toLocaleString();
+    document.getElementById('statRemaining').textContent = remaining.toLocaleString();
+    document.getElementById('goalInput').value           = state.goal;
+
+    const bar = document.getElementById('progressBar');
+    bar.style.width = pct + '%';
+    bar.classList.toggle('over', net > state.goal);
+
+    const list   = document.getElementById('logList');
+    const empty  = document.getElementById('emptyState');
+    list.innerHTML = '';
+
+    if (state.entries.length === 0) {
+      list.appendChild(empty);
+      return;
+    }
+
+    const mealIcons = { Breakfast: '🌅', Lunch: '☀️', Dinner: '🌙', Snack: '🍿' };
+
+    state.entries.forEach(e => {
+      const li = document.createElement('li');
+      li.className = `log-item ${e.type === 'exercise' ? 'exercise' : ''}`;
+
+      const icon = e.type === 'exercise'
+        ? '🏃'
+        : (mealIcons[e.meal] || '🍽️');
+
+      const calLabel = e.type === 'exercise'
+        ? `-${e.cal.toLocaleString()} kcal`
+        : `+${e.cal.toLocaleString()} kcal`;
+
+      const subLabel = e.type === 'exercise' ? '' : `<span style="font-size:0.75rem;color:#a0aec0"> · ${e.meal}</span>`;
+
+      li.innerHTML = `
+        <span class="item-icon">${icon}</span>
+        <span class="item-name">${escHtml(e.name)}${subLabel}</span>
+        <span class="item-cals">${calLabel}</span>
+        <span class="item-time">${e.time}</span>
+        <button class="del-btn" title="Remove" onclick="deleteEntry(${e.id})">✕</button>
+      `;
+      list.appendChild(li);
+    });
+  }
+
+  // ── Helpers ───────────────────────────────────────────
+  function escHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function shake(id) {
+    const el = document.getElementById(id);
+    el.style.outline = '2px solid #e53e3e';
+    el.style.animation = 'none';
+    setTimeout(() => { el.style.outline = ''; }, 1000);
+  }
+
+  function setHeaderDate() {
+    const d = new Date();
+    document.getElementById('headerDate').textContent =
+      d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+  }
+
+  // ── Keyboard shortcuts ────────────────────────────────
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      const activeTab = document.getElementById('exerciseTab').style.display !== 'none'
+        ? 'exercise' : 'food';
+      if (activeTab === 'food') addFood();
+      else addExercise();
+    }
+  });
+
+  // ── Init ──────────────────────────────────────────────
+  setHeaderDate();
+  renderQuickBtns();
+  render();
+</script>
+</body>
+</html>
